@@ -1396,7 +1396,7 @@ func (a *application) watchQuotes() {
 	}
 	var missing []string
 	for _, s := range list {
-		if _, ok := a.infos[s]; !ok {
+		if a.needsSymbolInfo(s) {
 			missing = append(missing, s)
 		}
 	}
@@ -2142,6 +2142,20 @@ func byFeed(names []string) (groups [][]string) {
 		}
 	}
 	return groups
+}
+
+// needsSymbolInfo is whether the watchlist still has to look s up: nothing
+// cached, or an A share whose cached description is only its code.
+func (a *application) needsSymbolInfo(s string) bool {
+	info, ok := a.infos[s]
+	if !ok {
+		return true
+	}
+	if !market.IsAShare(s) {
+		return false
+	}
+	in, known := market.InstrumentOf(s)
+	return known && (info.Desc == "" || info.Desc == in.Code)
 }
 
 // lookup fetches names and price steps. One delisted name fails a batch, so
